@@ -61,10 +61,7 @@ impl HmacSha1RequestHandler {
         };
 
         let mac = HmacSha1::digest_message(&self.key, file.as_bytes());
-        if insecure_compare(&mac, &signature, self.compare_delay)
-            .await
-            .await
-        {
+        if insecure_compare(&mac, &signature, &self.compare_delay).await {
             (StatusCode::OK, "Signature is valid").into_response()
         } else {
             (StatusCode::INTERNAL_SERVER_ERROR, "Invalid signature").into_response()
@@ -72,18 +69,12 @@ impl HmacSha1RequestHandler {
     }
 }
 
-async fn insecure_compare<'a>(
-    a: &'a [u8],
-    b: &'a [u8],
-    delay: std::time::Duration,
-) -> impl std::future::Future<Output = bool> + 'a {
-    async move {
-        for (&a_byte, &b_byte) in a.iter().zip(b) {
-            tokio::time::sleep(delay).await;
-            if a_byte != b_byte {
-                return false;
-            }
+async fn insecure_compare(a: &[u8], b: &[u8], delay: &std::time::Duration) -> bool {
+    for (&a_byte, &b_byte) in a.iter().zip(b) {
+        tokio::time::sleep(*delay).await;
+        if a_byte != b_byte {
+            return false;
         }
-        true
     }
+    true
 }
